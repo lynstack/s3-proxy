@@ -1,0 +1,17 @@
+# Runs the proxy from its published image: `docker compose up -d`.
+# Put TLS and a rate limit in front of it (Caddy, nginx, Traefik or your platform's load balancer).
+services:
+  s3-proxy:
+    image: ghcr.io/lynstack/s3-proxy:0.1
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Yours: each bucket, its S3 endpoint and the browser origins allowed to call it.
+      BUCKETS: >-
+        {
+          "my-bucket": {
+            "endpoint": "https://s3.us-east-1.amazonaws.com",
+            "origins": ["https://app.example.com"]
+          }
+        }

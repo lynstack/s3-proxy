@@ -1,0 +1,24 @@
+// The Cloudflare Workers deployment. Replace every value marked "Yours", then `pnpm deploy`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "s3-proxy",
+  "main": "src/platforms/cloudflare.ts",
+  "compatibility_date": "2026-11-16",
+  // Yours: networks that block storage hosts often block workers.dev too. Once your own domain is
+  // in `routes`, set this to false.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Yours: a host name in a zone on your Cloudflare account, with no DNS record yet.
+  // "routes": [{ "pattern": "files.example.com", "custom_domain": true }],
+  // Request URLs carry signatures and object keys; never record them.
+  "observability": { "enabled": false },
+  "vars": {
+    // Yours: each bucket the proxy serves, its S3 endpoint and the browser origins allowed to call it.
+    "BUCKETS": {
+      "my-bucket": {
+        "endpoint": "https://s3.us-east-1.amazonaws.com",
+        "origins": ["https://app.example.com"],
+      },
+    },
+  },
+}
