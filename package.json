@@ -1,0 +1,32 @@
+{
+  "name": "s3-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serve pre-signed S3, R2 and MinIO URLs from your own domain, for networks that block the storage host.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node src/platforms/node.ts",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm typecheck && pnpm format:check && pnpm test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.21.0",
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "aws4fetch": "^1.0.20",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  }
+}
