@@ -114,6 +114,17 @@ function varyOnOrigin(headers: Headers): void {
   if (!vary.includes("origin") && !vary.includes("*")) headers.append("Vary", "Origin");
 }
 
+/** An error's code (Node's `ECONNREFUSED`, Bun's `ConnectionRefused`), or else its name. */
+function errorCode(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  return "code" in error && typeof error.code === "string" ? error.code : error.name;
+}
+
+/** Only the host and the code: the path, query and message can carry the key and signature. */
+function logUnreachable(target: string, error: unknown): void {
+  console.error(`s3-proxy: 502, ${new URL(target).host} unreachable: ${errorCode(error)}`);
+}
+
 export function createProxy(config: Config, upstream: Upstream): Handler {
   return async (request) => {
     const url = new URL(request.url);
@@ -141,16 +152,18 @@ export function createProxy(config: Config, upstream: Upstream): Handler {
     const length = isUpload ? contentLength(request) : null;
     if (isUpload && length === null) return reply(411, cors);
 
+    const target = targetUrl(name, bucket, url);
     let response: Response;
     try {
       response = await upstream({
-        url: targetUrl(name, bucket, url),
+        url: target,
         method: request.method,
         headers: forwardedHeaders(request, url),
         body: isUpload ? request.body : null,
         contentLength: length,
       });
-    } catch {
+    } catch (error) {
+      logUnreachable(target, error);
       // Without CORS headers the browser would report the user's own connection as down.
       return reply(502, cors);
     }

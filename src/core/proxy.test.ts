@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseConfig } from "./config.ts";
 import { createProxy, type Upstream, type UpstreamRequest } from "./proxy.ts";
 
@@ -260,5 +260,63 @@ describe("health check", () => {
 
     expect(res.status).toBe(200);
     expect(upstream).not.toHaveBeenCalled();
+  });
+});
+
+describe("502 log", () => {
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  afterEach(() => consoleError.mockClear());
+
+  /** An error as Node's `node:http` raises it, with its code and a message naming the URL. */
+  function nodeError(code: string): Error {
+    return Object.assign(new Error(`connect ${code} ${UPSTREAM_URL}`), { code });
+  }
+
+  it("names the endpoint's host and the error code", async () => {
+    upstream.mockRejectedValue(nodeError("ECONNREFUSED"));
+    await call(OBJECT_URL);
+
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(consoleError.mock.calls[0].join(" ")).toBe(
+      "s3-proxy: 502, account.r2.test unreachable: ECONNREFUSED",
+    );
+  });
+
+  it("names the virtual-hosted host the request went to", async () => {
+    upstream.mockRejectedValue(nodeError("ENOTFOUND"));
+    await call(`https://files.test/hosted/${KEY}${SIGNED}`);
+
+    expect(consoleError.mock.calls[0].join(" ")).toBe(
+      "s3-proxy: 502, hosted.s3.eu-west-1.amazonaws.test unreachable: ENOTFOUND",
+    );
+  });
+
+  it("falls back to the error's name when it has no code", async () => {
+    upstream.mockRejectedValue(new TypeError("Network connection lost."));
+    await call(OBJECT_URL);
+
+    expect(consoleError.mock.calls[0].join(" ")).toBe(
+      "s3-proxy: 502, account.r2.test unreachable: TypeError",
+    );
+  });
+
+  it("never logs the path, the query or the error's message", async () => {
+    upstream.mockRejectedValue(nodeError("ECONNRESET"));
+    await call(OBJECT_URL);
+
+    const line = consoleError.mock.calls[0].join(" ");
+    expect(line).not.toContain(KEY);
+    expect(line).not.toContain("photos");
+    expect(line).not.toContain("X-Amz");
+    expect(line).not.toContain("connect");
+  });
+
+  it("logs nothing for a request that succeeds or that the endpoint refuses", async () => {
+    await call(OBJECT_URL);
+    upstream.mockResolvedValue(new Response(null, { status: 403 }));
+    await call(OBJECT_URL);
+
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });

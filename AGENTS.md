@@ -52,8 +52,9 @@ first.
   forward cookies, `Origin` or headers the URL does not sign.
 - **Every response to an allowed origin carries CORS**, errors included, so apps see the storage's
   real status. Origins are per bucket: one app's origin never reaches another app's bucket.
-- **Nothing is logged about a request.** URLs carry signatures and object keys. Keep Workers
-  observability off; never add `console` calls that print a request.
+- **Nothing is logged about a request** but one line on a 502: the endpoint's host and the error's
+  code. URLs carry signatures and object keys, and error messages can quote them; never log a path,
+  query, header, body or message. Keep Workers observability off.
 - **Stored files never render as pages** on the shared host: `nosniff` and a `sandbox` CSP on
   every forwarded response.
 - **The core stays platform-free.** `src/core` uses Web-standard APIs only; anything that
@@ -101,6 +102,6 @@ first.
 - ✅ **Always:** `pnpm check` before every commit; `pnpm test:e2e` after an adapter change.
 - ⚠️ **Ask first:** any change to what the proxy forwards or accepts, a new platform, a
   `BUCKETS` format change, a new dependency, and anything that publishes (tags, releases).
-- 🚫 **Never:** log a request URL or body, turn observability on, hold a secret, forward a header
+- 🚫 **Never:** log a request URL, header, body or error message, turn observability on, hold a secret, forward a header
   the URL does not sign (besides `Content-Type` and the read headers above), add a runtime
   dependency, or weaken a test to get past a failure.

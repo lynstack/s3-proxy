@@ -216,7 +216,7 @@ Calls from your server can keep going to the storage directly; only browsers nee
 - CORS headers for the bucket's own origins on every response, the storage's errors included, so your app sees the real status instead of a CORS failure. One app's origin is never allowed on another app's bucket, and preflights from other origins get 403.
 - The proxy's own answers: 200 on `/healthz`, 404 for a bucket it doesn't serve, 403 for a refused query, 405 for another method, 411 for a `PUT` without a valid `Content-Length`, and 502 when the storage can't be reached.
 
-The proxy logs nothing about requests: their URLs carry signatures and object keys. Check that your platform and anything in front of the proxy don't log them either.
+The proxy logs nothing about requests: their URLs carry signatures and object keys. The one exception is a 502, which writes a line to stderr naming only the endpoint's host and the error's code, such as `s3-proxy: 502, s3.us-east-1.amazonaws.com unreachable: ECONNREFUSED`. Check that your platform and anything in front of the proxy don't log URLs either.
 
 ## Limits
 
